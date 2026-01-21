@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Aplicación de control de gastos mensuales - Offline first">
+    <meta name="theme-color" content="#6C5CE7">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Control de Gastos</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <i data-lucide="wallet" class="header-icon"></i>
+                    <h1>Mis Gastos</h1>
+                </div>
+                <div class="current-month" id="currentMonth"></div>
+            </div>
+            <div class="header-decoration"></div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Bar Chart Section - 6 Month History -->
+            <section class="chart-section card" id="historySection">
+                <div class="section-header">
+                    <i data-lucide="bar-chart-3" class="section-icon"></i>
+                    <h2>Historial de Gastos</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+                <p class="chart-subtitle">Últimos 6 meses</p>
+            </section>
+
+            <!-- Donut Chart Section - Category Distribution -->
+            <section class="chart-section card" id="distributionSection">
+                <div class="section-header">
+                    <i data-lucide="pie-chart" class="section-icon"></i>
+                    <h2>Distribución del Mes</h2>
+                </div>
+                <div class="donut-container">
+                    <canvas id="donutChart"></canvas>
+                    <div class="donut-center" id="donutCenter">
+                        <span class="donut-total" id="monthTotal">€0</span>
+                        <span class="donut-label">Total</span>
+                    </div>
+                </div>
+                <div class="legend-container" id="legendContainer"></div>
+            </section>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+                <i data-lucide="receipt" class="empty-icon"></i>
+                <p>No hay gastos este mes</p>
+                <span>Pulsa + para añadir tu primer gasto</span>
+            </div>
+        </main>
+
+        <!-- Floating Action Buttons -->
+        <div class="fab-container">
+            <button class="fab fab-secondary" id="historyButton" aria-label="Ver historial">
+                <i data-lucide="list" class="fab-icon"></i>
+            </button>
+            <button class="fab fab-primary" id="fabButton" aria-label="Añadir gasto">
+                <i data-lucide="plus" class="fab-icon"></i>
+            </button>
+        </div>
+
+        <!-- Modal Overlay -->
+        <div class="modal-overlay" id="modalOverlay">
+            <div class="modal" id="expenseModal">
+                <div class="modal-header">
+                    <h3>Nuevo Gasto</h3>
+                    <button class="modal-close" id="modalClose" aria-label="Cerrar">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <form id="expenseForm" class="expense-form">
+                    <!-- Amount Field -->
+                    <div class="form-group amount-group">
+                        <label for="amount">Cantidad</label>
+                        <div class="amount-input-wrapper">
+                            <span class="currency-symbol">€</span>
+                            <input type="text" id="amount" name="amount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*"
+                                placeholder="0.00" required autocomplete="off">
+                        </div>
+                    </div>
+
+                    <!-- Category Selector -->
+                    <div class="form-group">
+                        <label for="category">Categoría</label>
+                        <div class="select-wrapper">
+                            <select id="category" name="category" required>
+                                <option value="">Selecciona una categoría</option>
+                                <option value="alquiler">🏠 Alquiler</option>
+                                <option value="electricidad">⚡ Electricidad</option>
+                                <option value="agua">💧 Agua</option>
+                                <option value="internet">📶 Internet</option>
+                                <option value="supermercado">🛒 Supermercado</option>
+                                <option value="compras">🛍️ Compras</option>
+                                <option value="trabajo">💼 Gastos trabajo</option>
+                                <option value="gasoil">⛽ Gasoil</option>
+                                <option value="ocio">🎮 Ocio</option>
+                                <option value="otros">📝 Otros</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="select-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Date Picker -->
+                    <div class="form-group">
+                        <label for="expenseDate">Fecha</label>
+                        <div class="date-wrapper">
+                            <input type="date" id="expenseDate" name="expenseDate" required>
+                            <i data-lucide="calendar" class="date-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <i data-lucide="check" class="btn-icon"></i>
+                        Guardar Gasto
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- History Modal Overlay -->
+        <div class="modal-overlay" id="historyModalOverlay">
+            <div class="modal history-modal" id="historyModal">
+                <div class="modal-header">
+                    <h3>Historial de Gastos</h3>
+                    <button class="modal-close" id="historyModalClose" aria-label="Cerrar">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="history-filters">
+                    <select id="historyMonthFilter" class="history-filter-select">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+
+                <div class="expense-list" id="expenseList">
+                    <!-- Expense items populated by JS -->
+                </div>
+
+                <div class="history-empty" id="historyEmpty">
+                    <i data-lucide="inbox" class="empty-icon"></i>
+                    <p>No hay gastos en este período</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Expense Modal Overlay -->
+        <div class="modal-overlay" id="editModalOverlay">
+            <div class="modal" id="editModal">
+                <div class="modal-header">
+                    <h3>Editar Gasto</h3>
+                    <button class="modal-close" id="editModalClose" aria-label="Cerrar">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <form id="editExpenseForm" class="expense-form">
+                    <input type="hidden" id="editExpenseId">
+
+                    <!-- Amount Field -->
+                    <div class="form-group amount-group">
+                        <label for="editAmount">Cantidad</label>
+                        <div class="amount-input-wrapper">
+                            <span class="currency-symbol">€</span>
+                            <input type="text" id="editAmount" name="editAmount" inputmode="decimal"
+                                pattern="[0-9]*[.,]?[0-9]*" placeholder="0.00" required autocomplete="off">
+                        </div>
+                    </div>
+
+                    <!-- Category Selector -->
+                    <div class="form-group">
+                        <label for="editCategory">Categoría</label>
+                        <div class="select-wrapper">
+                            <select id="editCategory" name="editCategory" required>
+                                <option value="">Selecciona una categoría</option>
+                                <option value="alquiler">🏠 Alquiler</option>
+                                <option value="electricidad">⚡ Electricidad</option>
+                                <option value="agua">💧 Agua</option>
+                                <option value="internet">📶 Internet</option>
+                                <option value="supermercado">🛒 Supermercado</option>
+                                <option value="compras">🛍️ Compras</option>
+                                <option value="trabajo">💼 Gastos trabajo</option>
+                                <option value="gasoil">⛽ Gasoil</option>
+                                <option value="ocio">🎮 Ocio</option>
+                                <option value="otros">📝 Otros</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="select-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Date Picker -->
+                    <div class="form-group">
+                        <label for="editExpenseDate">Fecha</label>
+                        <div class="date-wrapper">
+                            <input type="date" id="editExpenseDate" name="editExpenseDate" required>
+                            <i data-lucide="calendar" class="date-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="edit-actions">
+                        <button type="button" class="delete-btn" id="deleteExpenseBtn">
+                            <i data-lucide="trash-2" class="btn-icon"></i>
+                            Eliminar
+                        </button>
+                        <button type="submit" class="submit-btn" id="updateExpenseBtn">
+                            <i data-lucide="check" class="btn-icon"></i>
+                            Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div class="modal-overlay confirm-overlay" id="confirmModalOverlay">
+            <div class="confirm-modal">
+                <div class="confirm-icon">
+                    <i data-lucide="alert-triangle"></i>
+                </div>
+                <h3 class="confirm-title">¿Eliminar este gasto?</h3>
+                <p class="confirm-message">Esta acción no se puede deshacer.</p>
+                <div class="confirm-actions">
+                    <button type="button" class="confirm-cancel" id="confirmCancel">Cancelar</button>
+                    <button type="button" class="confirm-delete" id="confirmDelete">Eliminar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Script -->
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker failed', err));
+            });
+        }
+    </script>
+</body>
+
+</html>
