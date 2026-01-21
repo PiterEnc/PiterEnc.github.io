@@ -120,6 +120,9 @@
                                 <option value="agua">💧 Agua</option>
                                 <option value="internet">📶 Internet</option>
                                 <option value="supermercado">🛒 Supermercado</option>
+                                <option value="comida_domicilio">🛵 Comida dom.</option>
+                                <option value="plataforma">🎬 Plataforma (Netflix/etc)</option>
+                                <option value="bizum">💸 Bizum</option>
                                 <option value="compras">🛍️ Compras</option>
                                 <option value="trabajo">💼 Gastos trabajo</option>
                                 <option value="gasoil">⛽ Gasoil</option>
@@ -128,6 +131,27 @@
                             </select>
                             <i data-lucide="chevron-down" class="select-icon"></i>
                         </div>
+                    </div>
+
+                    <!-- Dynamic Fields -->
+                    <div class="form-group hidden" id="subCategoryGroup">
+                        <label for="subCategory">Plataforma</label>
+                        <div class="select-wrapper">
+                            <select id="subCategory">
+                                <option value="">Selecciona...</option>
+                                <option value="Netflix">Netflix</option>
+                                <option value="Amazon">Amazon</option>
+                                <option value="HBO">HBO</option>
+                                <option value="Spotify">Spotify</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="select-icon"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group hidden" id="descriptionGroup">
+                        <label id="descriptionLabel" for="description">Detalle</label>
+                        <input type="text" id="description" class="form-input" placeholder="Detalle">
                     </div>
 
                     <!-- Date Picker -->
@@ -209,6 +233,9 @@
                                 <option value="agua">💧 Agua</option>
                                 <option value="internet">📶 Internet</option>
                                 <option value="supermercado">🛒 Supermercado</option>
+                                <option value="comida_domicilio">🛵 Comida dom.</option>
+                                <option value="plataforma">🎬 Plataforma (Netflix/etc)</option>
+                                <option value="bizum">💸 Bizum</option>
                                 <option value="compras">🛍️ Compras</option>
                                 <option value="trabajo">💼 Gastos trabajo</option>
                                 <option value="gasoil">⛽ Gasoil</option>
@@ -217,6 +244,27 @@
                             </select>
                             <i data-lucide="chevron-down" class="select-icon"></i>
                         </div>
+                    </div>
+
+                    <!-- Dynamic Fields -->
+                    <div class="form-group hidden" id="editSubCategoryGroup">
+                        <label for="editSubCategory">Plataforma</label>
+                        <div class="select-wrapper">
+                            <select id="editSubCategory">
+                                <option value="">Selecciona...</option>
+                                <option value="Netflix">Netflix</option>
+                                <option value="Amazon">Amazon</option>
+                                <option value="HBO">HBO</option>
+                                <option value="Spotify">Spotify</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="select-icon"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group hidden" id="editDescriptionGroup">
+                        <label id="editDescriptionLabel" for="editDescription">Detalle</label>
+                        <input type="text" id="editDescription" class="form-input" placeholder="Detalle">
                     </div>
 
                     <!-- Date Picker -->

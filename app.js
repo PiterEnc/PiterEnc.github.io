@@ -13,6 +13,9 @@ const CATEGORIES = {
     agua: { name: 'Agua', emoji: '💧', color: '#74B9FF' },
     internet: { name: 'Internet', emoji: '📶', color: '#A29BFE' },
     supermercado: { name: 'Supermercado', emoji: '🛒', color: '#55EFC4' },
+    comida_domicilio: { name: 'Comida domicilio', emoji: '🛵', color: '#FAB1A0' },
+    plataforma: { name: 'Plataforma', emoji: '🎬', color: '#A29BFE' },
+    bizum: { name: 'Bizum', emoji: '💸', color: '#0984E3' },
     compras: { name: 'Compras', emoji: '🛍️', color: '#FD79A8' },
     trabajo: { name: 'Gastos trabajo', emoji: '💼', color: '#636E72' },
     gasoil: { name: 'Gasoil', emoji: '⛽', color: '#E17055' },
@@ -60,6 +63,11 @@ const elements = {
     expenseForm: document.getElementById('expenseForm'),
     amountInput: document.getElementById('amount'),
     categorySelect: document.getElementById('category'),
+    subCategoryGroup: document.getElementById('subCategoryGroup'),
+    subCategory: document.getElementById('subCategory'),
+    descriptionGroup: document.getElementById('descriptionGroup'),
+    descriptionLabel: document.getElementById('descriptionLabel'),
+    description: document.getElementById('description'),
     dateInput: document.getElementById('expenseDate'),
     // History Modal
     historyModalOverlay: document.getElementById('historyModalOverlay'),
@@ -74,6 +82,11 @@ const elements = {
     editExpenseId: document.getElementById('editExpenseId'),
     editAmountInput: document.getElementById('editAmount'),
     editCategorySelect: document.getElementById('editCategory'),
+    editSubCategoryGroup: document.getElementById('editSubCategoryGroup'),
+    editSubCategory: document.getElementById('editSubCategory'),
+    editDescriptionGroup: document.getElementById('editDescriptionGroup'),
+    editDescriptionLabel: document.getElementById('editDescriptionLabel'),
+    editDescription: document.getElementById('editDescription'),
     editDateInput: document.getElementById('editExpenseDate'),
     deleteExpenseBtn: document.getElementById('deleteExpenseBtn'),
     // Confirm Modal
@@ -103,12 +116,49 @@ function saveExpenses() {
     }
 }
 
-function addExpense(amount, category, date) {
+
+
+function toggleFormFields(category, prefix = '') {
+    // Determine elements based on prefix (none for Add, 'edit' for Edit)
+    const isEdit = prefix === 'edit';
+    // Access elements dynamically or via explicit mapping if preferred
+    // Since 'elements' keys were named specifically, we map them:
+    const subGroup = isEdit ? elements.editSubCategoryGroup : elements.subCategoryGroup;
+    const subInput = isEdit ? elements.editSubCategory : elements.subCategory;
+    const descGroup = isEdit ? elements.editDescriptionGroup : elements.descriptionGroup;
+    const descLabel = isEdit ? elements.editDescriptionLabel : elements.descriptionLabel;
+    const descInput = isEdit ? elements.editDescription : elements.description;
+
+    // Reset visibility
+    if (subGroup) subGroup.classList.add('hidden');
+    if (descGroup) descGroup.classList.add('hidden');
+
+    // Reset required attributes to avoid validation errors on hidden fields
+    if (subInput) subInput.required = false;
+    if (descInput) descInput.required = false;
+
+    if (category === 'plataforma') {
+        if (subGroup) subGroup.classList.remove('hidden');
+        if (subInput) subInput.required = true;
+    } else if (category === 'bizum') {
+        if (descGroup) descGroup.classList.remove('hidden');
+        if (descLabel) descLabel.textContent = 'Nombre destinatario';
+        if (descInput) descInput.required = true;
+    } else if (category === 'compras') {
+        if (descGroup) descGroup.classList.remove('hidden');
+        if (descLabel) descLabel.textContent = 'Detalle compra';
+        if (descInput) descInput.required = true;
+    }
+}
+
+function addExpense(amount, category, date, subCategory = '', description = '') {
     const expense = {
         id: Date.now(),
         amount: parseFloat(amount),
         category: category,
         date: date,
+        subCategory: subCategory,
+        description: description,
         createdAt: new Date().toISOString()
     };
     expenses.push(expense);
@@ -116,13 +166,15 @@ function addExpense(amount, category, date) {
     return expense;
 }
 
-function updateExpense(id, amount, category, date) {
+function updateExpense(id, amount, category, date, subCategory = '', description = '') {
     const numId = parseInt(id);
     const index = expenses.findIndex(exp => exp.id === numId);
     if (index !== -1) {
         expenses[index].amount = parseFloat(amount);
         expenses[index].category = category;
         expenses[index].date = date;
+        expenses[index].subCategory = subCategory;
+        expenses[index].description = description;
         saveExpenses();
         return true;
     }
@@ -465,6 +517,8 @@ function handleFormSubmit(e) {
     let amount = elements.amountInput.value.replace(',', '.');
     const category = elements.categorySelect.value;
     const date = elements.dateInput.value;
+    const subCategory = elements.subCategory ? elements.subCategory.value : '';
+    const description = elements.description ? elements.description.value : '';
 
     // Validate
     amount = parseFloat(amount);
@@ -484,7 +538,7 @@ function handleFormSubmit(e) {
     }
 
     // Add expense
-    addExpense(amount, category, date);
+    addExpense(amount, category, date, subCategory, description);
 
     // Update UI
     updateCharts();
@@ -594,13 +648,25 @@ function renderExpenseList() {
         const dateObj = new Date(expense.date);
         const formattedDate = `${dateObj.getDate()} ${MONTH_NAMES[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
 
+        // Construct display name with details
+        let displayName = cat.name;
+        if (expense.category === 'plataforma' && expense.subCategory) {
+            displayName += ` - ${expense.subCategory}`;
+        } else if (expense.category === 'bizum' && expense.description) {
+            displayName += ` - ${expense.description}`;
+        } else if (expense.category === 'compras' && expense.description) {
+            displayName += ` - ${expense.description}`;
+        } else if (expense.category === 'comida_domicilio') {
+            // Optional: if user wants details here too? User didn't specify dynamic field for this one but new category.
+        }
+
         const item = document.createElement('div');
         item.className = 'expense-item';
         item.dataset.id = expense.id;
         item.innerHTML = `
             <div class="expense-emoji">${cat.emoji}</div>
             <div class="expense-details">
-                <div class="expense-category">${cat.name}</div>
+                <div class="expense-category">${displayName}</div>
                 <div class="expense-date">${formattedDate}</div>
             </div>
             <div class="expense-amount">€${expense.amount.toFixed(2)}</div>
@@ -645,6 +711,13 @@ function openEditModal(expenseId) {
     elements.editCategorySelect.value = expense.category;
     elements.editDateInput.value = expense.date;
 
+    // Toggle fields first
+    toggleFormFields(expense.category, 'edit');
+
+    // Populate dynamic fields
+    if (elements.editSubCategory) elements.editSubCategory.value = expense.subCategory || '';
+    if (elements.editDescription) elements.editDescription.value = expense.description || '';
+
     // Close history modal, open edit modal
     closeHistoryModal();
     elements.editModalOverlay.classList.add('active');
@@ -665,6 +738,8 @@ function handleEditFormSubmit(e) {
     let amount = elements.editAmountInput.value.replace(',', '.');
     const category = elements.editCategorySelect.value;
     const date = elements.editDateInput.value;
+    const subCategory = elements.editSubCategory ? elements.editSubCategory.value : '';
+    const description = elements.editDescription ? elements.editDescription.value : '';
 
     amount = parseFloat(amount);
     if (isNaN(amount) || amount <= 0) {
@@ -682,7 +757,7 @@ function handleEditFormSubmit(e) {
         return;
     }
 
-    if (updateExpense(id, amount, category, date)) {
+    if (updateExpense(id, amount, category, date, subCategory, description)) {
         updateCharts();
         closeEditModal();
         // Reopen history to show updated list
@@ -728,6 +803,10 @@ function initEventListeners() {
             closeModal();
         }
     });
+    // Toggle fields on category change
+    elements.categorySelect.addEventListener('change', (e) => {
+        toggleFormFields(e.target.value);
+    });
     elements.expenseForm.addEventListener('submit', handleFormSubmit);
 
     // History Modal
@@ -762,6 +841,10 @@ function initEventListeners() {
         if (e.target === elements.editModalOverlay) {
             closeEditModal();
         }
+    });
+    // Toggle fields on category change (Edit)
+    elements.editCategorySelect.addEventListener('change', (e) => {
+        toggleFormFields(e.target.value, 'edit');
     });
     elements.editExpenseForm.addEventListener('submit', handleEditFormSubmit);
     elements.deleteExpenseBtn.addEventListener('click', handleDeleteExpense);
